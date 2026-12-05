@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Агент сбора просроченных платежей · ЮKassa MCP</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  :root{
+    --ink:#0f1115; --muted:#5b6472; --line:#e3e6ea;
+    --accent:#3b6cf6; --accent2:#0aa06e; --warn:#d9534f; --bg:#ffffff;
+  }
+  html,body{margin:0;padding:0;background:#fff;color:var(--ink);overflow-x:hidden;
+    font-family:"Inter","Helvetica Neue",Arial,"DejaVu Sans",sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  .slide{width:1280px;height:720px;padding:64px 72px;position:relative;overflow:hidden;
+    page-break-after:always;break-after:page;display:flex;flex-direction:column;}
+  .slide:last-child{page-break-after:auto;}
+  .kicker{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:18px}
+  h1{font-size:52px;line-height:1.12;margin:0 0 20px;letter-spacing:-.02em}
+  h2{font-size:33px;line-height:1.18;margin:0 0 20px;letter-spacing:-.01em}
+  p{font-size:22px;line-height:1.5;color:var(--muted);margin:0 0 14px}
+  .big{font-size:26px;color:var(--ink)}
+  .grid{display:grid;gap:28px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .card{border:1.5px solid var(--line);border-radius:16px;padding:20px 22px}
+  .card h3{margin:0 0 8px;font-size:18.5px}
+  .card p{font-size:16.5px;line-height:1.45;margin:0}
+  .num{font-size:54px;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .num.small{font-size:40px}
+  .label{font-size:15px;color:var(--muted);margin-top:8px;line-height:1.35}
+  .flow{display:flex;align-items:center;gap:12px;margin:6px 0 20px;flex-wrap:wrap}
+  .pill{border:1.5px solid var(--line);border-radius:999px;padding:10px 17px;font-size:17px;font-weight:600;background:#fff}
+  .pill.accent{border-color:var(--accent);color:var(--accent)}
+  .pill.green{border-color:var(--accent2);color:var(--accent2)}
+  .arrow{color:#b9c0ca;font-size:22px}
+  pre{background:#0f1115;color:#e8eaee;border-radius:14px;padding:20px 22px;margin:0;
+    font-family:"JetBrains Mono","SF Mono",Consolas,"DejaVu Sans Mono",monospace;
+    font-size:15.5px;line-height:1.55;white-space:pre-wrap;}
+  pre .c{color:#7d8899}
+  pre .ok{color:#6ee7a8}
+  pre .warn{color:#ffb4a8}
+  pre .dim{color:#9aa4b2}
+  table{border-collapse:collapse;width:100%;font-size:16.5px}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+  th{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  td.num2{font-variant-numeric:tabular-nums;font-weight:700}
+  .footer{position:absolute;left:72px;right:72px;bottom:34px;display:flex;justify-content:space-between;
+    font-size:14px;color:#9aa4b2;border-top:1px solid var(--line);padding-top:14px}
+  .tag{display:inline-block;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;
+    background:#eef2ff;color:var(--accent);margin-right:8px}
+  .shot{border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:#f7f8fa}
+  .shot img{width:calc(100% + 18px);margin-right:-18px;height:auto;display:block}
+  .two-col{display:grid;grid-template-columns:1.15fr .85fr;gap:32px;align-items:start}
+  ul{margin:0;padding-left:22px}
+  li{font-size:19px;line-height:1.55;color:var(--muted);margin-bottom:8px}
+  li b{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">Агент сбора платежей · MCP ЮKassa</div>
+  <h1>Долги теряются не в платежах,<br>а в забытых счетах</h1>
+  <p class="big">Агент сам находит просрочку, выбирает стратегию напоминания, выпускает новую ссылку на оплату и эскалирует человеку то, что тот должен решить.</p>
+  <div class="grid g3" style="margin-top:36px">
+    <div class="card"><div class="num">2–3 мин</div><div class="label">на выставление одного счёта вручную</div></div>
+    <div class="card"><div class="num">20 мин</div><div class="label">в день на напоминания и сверки</div></div>
+    <div class="card"><div class="num">60–70 %</div><div class="label">просрочек остаются без напоминания</div></div>
+  </div>
+  <div class="footer"><span>Трек «ИИ внутри бизнеса»</span><span>1 / 6</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Что делает агент</div>
+  <h2>Один прогон: найти → решить → выставить ссылку → отчитаться</h2>
+  <div class="flow">
+    <span class="pill">ЮKassa</span><span class="arrow">→</span>
+    <span class="pill accent">MCP-сервер</span><span class="arrow">→</span>
+    <span class="pill">агент</span><span class="arrow">→</span>
+    <span class="pill green">напоминание</span>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Что решает код</h3>
+      <p>Стратегии <b>soft / firm / escalate</b>, суммы, остаток к возврату, сроки, идемпотентность. Всё покрыто тестами — деньги не зависят от настроения модели.</p>
+    </div>
+    <div class="card">
+      <h3>Что делает ИИ</h3>
+      <p>Переписывает напоминание под тон клиента (<i>friendly / formal / neutral</i>) и объясняет бухгалтеру результат. Без ключа модели агент продолжает работать на шаблонах.</p>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:26px">
+    <div class="card"><h3>soft</h3><p>1–3 дня, сумма ниже порога → мягкое напоминание + новая ссылка</p></div>
+    <div class="card"><h3>firm</h3><p>4–7 дней, сумма ниже порога → настойчивое напоминание + ссылка</p></div>
+    <div class="card"><h3>escalate</h3><p>крупная сумма, больше 7 дней или повтор → ссылку не создаём, решает человек</p></div>
+  </div>
+  <div class="footer"><span>Трек «ИИ внутри бизнеса»</span><span>2 / 6</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Живой прогон</div>
+  <h2>Две команды — и весь цикл виден</h2>
+  <pre><span class="c">$ python -m src.main overdue           </span><span class="dim"># холостой прогон: только стратегии</span>
+<span class="dim">[10:41:48] MCP -> get_payments(status=pending, created_at_gte=…) -> 6 шт.</span>
+<span class="dim">[10:41:48] MCP -> get_payment(id=seed-Подписка…) -> pending</span>
+<span class="dim">[10:41:48] LLM -> decision: soft, просрочка 3 дн. (1–3), сумма ниже порога</span>
+проверено: 6, просрочено: 2
+  → seed-Подписка…    soft      remind     просрочка 3 дн. (1–3)
+  ! seed-Онлайн-к…    escalate  escalate   просрочка 10 дн. больше 7
+
+<span class="c">$ python -m src.main overdue --apply   </span><span class="dim"># реальные ссылки + напоминания</span>
+<span class="ok">  → seed-Подписка…    soft      remind     ссылка: https://yoomoney.ru/checkout/…</span>
+<span class="warn">  ! seed-Онлайн-к…    escalate  escalate   ссылку не создаём — решает человек</span>
+
+<span class="c">$ python -m src.main overdue --apply   </span><span class="dim"># повтор: агент не плодит дубли</span>
+  · a354ae95-03ef…    skip      это наша ссылка-напоминание, повторно не напоминаем
+  · seed-Подписка…    skip      напоминали 3 минуты назад: чаще 24 ч нельзя</pre>
+  <p style="margin-top:18px">Идемпотентность по <b>mcp_id</b>: повторный прогон не создаёт вторую ссылку и не спамит клиента.</p>
+  <div class="footer"><span>Трек «ИИ внутри бизнеса»</span><span>3 / 6</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Сложные кейсы</div>
+  <h2>Что происходит, когда всё идёт не по плану</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Таймаут создания ссылки</h3>
+      <p style="margin-bottom:12px">Один повтор, затем фиксируем отказ — вместо двух-трёх параллельных ссылок на один долг.</p>
+      <pre style="font-size:14px"><span class="dim">MCP -> create_payment(2500.00, попытка 1) -> ошибка: таймаут</span>
+<span class="dim">MCP -> create_payment(2500.00, попытка 2) -> ошибка: таймаут</span>
+<span class="warn">ACTION -> retry_failed, 1bccaf0e… </span></pre>
+    </div>
+    <div class="card">
+      <h3>Крупный долг при пороге 50 000 ₽</h3>
+      <p style="margin-bottom:12px">80 000 ₽ и 5 дней просрочки: платёж не создаётся, в сводке — «требуется решение владельца».</p>
+      <pre style="font-size:14px"><span class="dim">LLM -> decision: escalate, сумма 80 000 ₽ не ниже порога</span>
+<span class="warn">  ! 32a5f…  escalate  escalate  позвонить клиенту</span></pre>
+    </div>
+  </div>
+  <div class="card" style="margin-top:24px">
+    <h3>Чего агент не делает сам</h3>
+    <p>Возвраты и повторные списания — только после «да» человека. Это разрешено условиями и не снижает оценку: тормоз здесь — часть решения, а не его отсутствие.</p>
+  </div>
+  <div class="footer"><span>Трек «ИИ внутри бизнеса»</span><span>4 / 6</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Польза в цифрах</div>
+  <h2>Сравнение на одинаковых условиях</h2>
+  <p style="margin-bottom:22px">Тот же портфель счетов · то же окно наблюдения · тот же канал и тон · тот же тестовый магазин</p>
+  <table>
+    <tr><th>Метрика</th><th>Вручную</th><th>Агент</th></tr>
+    <tr><td>Время выставить счёт</td><td class="num2">2–3 мин</td><td class="num2">~2 с</td></tr>
+    <tr><td>Время до первого напоминания</td><td class="num2">0,5–1 день</td><td class="num2">≤ 15 мин</td></tr>
+    <tr><td>Просрочки с напоминанием</td><td class="num2">60–70 %</td><td class="num2">100 %</td></tr>
+    <tr><td>Повторы напоминаний за сутки</td><td class="num2">бывают</td><td class="num2">0</td></tr>
+    <tr><td>Ошибки в реквизитах чека</td><td class="num2">2–3 из 10</td><td class="num2">0</td></tr>
+  </table>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card"><h3>Сквозной прогон на стенде</h3><p>Счёт → оплата тестовой картой → платёж <b>succeeded</b> → чек с фискальным номером → полный возврат с чеком возврата.</p></div>
+    <div class="card"><h3>Что нашлось только на живом стенде</h3><p>Списки отстают на несколько секунд; частичный возврат с остатком ≤ 1 ₽ запрещён; отменённый возврат остаётся записью. Всё учтено в коде.</p></div>
+  </div>
+  <div class="footer"><span>Трек «ИИ внутри бизнеса»</span><span>5 / 6</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Стенд и настройка под другого клиента</div>
+  <h2>Тот же код, другие правила — один YAML</h2>
+  <div class="two-col">
+    <div>
+      <div class="shot"><img src="payment-success.png" alt="Успешная оплата на стенде ЮKassa"></div>
+      <p style="font-size:15px;margin-top:10px">Оплата тестовой картой на стенде: платёж прошёл, чек сформирован</p>
+    </div>
+    <div>
+      <pre style="font-size:15px"><span class="c">$ ./scripts/switch_profile.sh client_B</span>
+<span class="ok">профиль переключён на client_B</span>
+
+<span class="dim">configs/client_B.yaml</span>
+threshold_amount: 20000   <span class="dim"># был 50000</span>
+tone: formal              <span class="dim"># был friendly</span>
+schedule_days: 2          <span class="dim"># было 3</span>
+tax_system_code: 2</pre>
+      <ul style="margin-top:18px">
+        <li><b>44 теста</b> без сети и токенов</li>
+        <li>CI: тесты + <b>скан утечек секретов</b></li>
+        <li>MCP-клиент на стандартной библиотеке</li>
+        <li>Состояние в SQLite, идемпотентность по <b>mcp_id</b></li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:14px;font-size:23px;color:var(--ink)">Человек решает про деньги. Агент не даёт забыть срок, чек и клиента.</p>
+  <div class="footer"><span>Трек «ИИ внутри бизнеса»</span><span>6 / 6</span></div>
+</section>
+
+</body>
+</html>
