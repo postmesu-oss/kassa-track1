@@ -137,6 +137,14 @@ def next_charge_date(period_start: str | date, period: str) -> date:
 
 
 # --- утилиты -----------------------------------------------------------
+def _human_money(value: str | float) -> str:
+    """45000.00 → «45 000», 2500.50 → «2 500,50»."""
+    number = float(value)
+    if abs(number - round(number)) < 0.005:
+        return f"{int(round(number)):,}".replace(",", " ")
+    return f"{number:,.2f}".replace(",", " ").replace(".", ",")
+
+
 def _money(value: str | float) -> str:
     return f"{float(value):.2f}"
 
@@ -241,9 +249,10 @@ def reminder_body(
     brand = profile.get("brand_name") or profile.get("name") or "Компания"
     tone = str(profile.get("tone", "friendly"))
     tail = f"\nОплатить: {url}" if url else ""
+    amount = _human_money(amount)
     if overdue_days > 0:
         overdue_phrase = f"просрочен на {overdue_days} дн."
-        overdue_soft = f"ждёт оплаты уже {overdue_days} дн."
+        overdue_soft = f"ждёт оплаты уже {overdue_days} дн"
     else:
         overdue_phrase = "ожидает оплаты"
         overdue_soft = "ждёт оплаты"
