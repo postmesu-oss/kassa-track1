@@ -245,6 +245,8 @@ class MockYooKassa:
         self.receipts: list[dict[str, Any]] = []
         self.require_receipt = require_receipt
         self.calls: list[tuple[str, dict[str, Any]]] = []
+        # сколько первых вызовов create_payment «упадёт» по таймауту
+        self.timeout_times = 0
 
     # --- служебное -----------------------------------------------------
     def initialize(self) -> dict[str, Any]:
@@ -303,6 +305,9 @@ class MockYooKassa:
         payment_method_id: str | None = None,
         gateway_id: str | None = None,
     ) -> dict[str, Any]:
+        if self.timeout_times > 0:
+            self.timeout_times -= 1
+            raise MCPError("таймаут create_payment (10 с)")
         _require_amount(amount)
         if self.require_receipt and receipt is None:
             raise MCPError("receipt обязателен: в магазине включён режим проверки чеков")

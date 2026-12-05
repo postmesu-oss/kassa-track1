@@ -6,6 +6,7 @@
 | Инструмент | Где вызывается | Зачем |
 |---|---|---|
 | `create_invoice` | `src/main.py:cmd_invoice` | выставить счёт клиенту |
+| `create_payment` (напоминание) | `src/agent/pipeline.py:_remind` | новая ссылка по просрочке, метка `Просрочка по {id}` |
 | `create_payment` | `cmd_smoke`, `scheduler:charge_due_subscriptions` | разовая оплата и повторное списание |
 | `get_payment` / `get_invoice` | `scheduler:sync_statuses` | узнать, оплачено ли |
 | `get_payments` | `src/web/app.py`, сверки | список операций за период |
@@ -45,3 +46,14 @@
 - `create_invoice` требует `cart[]` и `expires_at`; сохранить способ оплаты
   (`save_payment_method`) можно только в `create_payment`.
 - `payment_id` и `refund_id` в `get_receipts` взаимоисключающие.
+
+## Соответствие публичной доке и стенду
+
+| Публичная документация | Хакатонный MCP | Комментарий |
+|---|---|---|
+| `get_payments_list` | `get_payments` | имя другое |
+| `get_refunds_list` | `get_refunds` | имя другое |
+| `create_payment(confirmation, capture, metadata)` | `create_payment(receipt, …)` | этих параметров нет; связь через `description` |
+| «возвраты недоступны» | `create_refund` есть | доступно только в версии для хакатона |
+| «чеки недоступны» | `receipt` + `get_receipts` | режим проверки чеков включён по умолчанию |
+| — | `create_invoice` требует `cart` и `expires_at` | в доке не описано |

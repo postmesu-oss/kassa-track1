@@ -15,9 +15,41 @@
 - платёж 1 ₽ с полным чеком → `pending` + ссылка на оплату;
 - счёт с `cart` и `expires_at` → `pending` + ссылка на страницу счёта;
 - чтение статуса по `id`, список платежей, возвраты, чеки — через MCP;
-- `26` тестов на заглушке MCP (`python -m unittest`), без сети и токенов;
-- CLI: `smoke`, `invoice`, `sync`, `reminders`, `charge`, `refund`, `status`,
-  `seed`, `serve`.
+- `43` теста на заглушке MCP (`python -m unittest`), без сети и токенов;
+- CLI: `smoke`, `invoice`, `overdue`, `sync`, `reminders`, `charge`, `refund`,
+  `status`, `seed`, `serve`.
+
+## Сценарий трека 1: просрочки
+
+```bash
+python -m src.main overdue            # холостой прогон: стратегии и тексты, без ссылок
+python -m src.main overdue --apply    # создать ссылки и зафиксировать напоминания
+python -m src.main overdue --json     # ответ строго в JSON, как в промпте
+```
+
+Стратегия выбирается детерминированно (`src/agent/logic.py:strategy_for`):
+
+| Стратегия | Условие | Действие |
+|---|---|---|
+| `soft` | 1–3 дня, сумма < порога | новая ссылка + мягкое напоминание |
+| `firm` | 4–7 дней, сумма < порога | новая ссылка + настойчивое напоминание |
+| `escalate` | сумма ≥ порога, **или** > 7 дней, **или** повторная просрочка, **или** запрос возврата | ни ссылки, ни отправки — решение человека |
+
+Ответ прогона:
+
+```json
+{"checked": 6, "overdue": 2,
+ "actions": [{"payment_id": "…", "strategy": "soft", "action": "remind",
+              "reason": "просрочка 3 дн. (1–3), сумма ниже порога",
+              "new_payment_url": "https://…", "message_text": "…"}],
+ "summary": "Проверено платежей: 6, просрочено: 2. …"}
+```
+
+Что проверено на стенде: холостой и боевой прогон против реального MCP,
+идемпотентность (второй прогон не плодит ссылки), ограничение «одно
+напоминание в 24 часа», повтор при таймауте `create_payment`.
+
+Промпты и расхождения с брифом: [`docs/prompts.md`](docs/prompts.md).
 
 ## Как это устроено
 
@@ -31,6 +63,8 @@
   текст напоминания, дата следующего списания;
 - `src/mcp_client/client.py` — MCP-клиент (Streamable HTTP, JSON-RPC) и
   `MockYooKassa` для локальной отладки;
+- `src/agent/pipeline.py` — прогон трека 1: `get_payments` → `get_payment` →
+  стратегия → `create_payment` → напоминание → JSON-отчёт;
 - `src/scheduler/jobs.py` — расписание: сверка статусов, очередь напоминаний,
   автоплатежи. MCP не умеет повторять списания, поэтому период живёт у нас.
 
@@ -42,7 +76,7 @@
 
 ```bash
 cp .env.example .env          # вписать MCP_YOOKASSA_API_KEY из бота хакатона
-python -m unittest discover -s tests -t .   # 26 тестов, сеть не нужна
+python -m unittest discover -s tests -t .   # 43 теста, сеть не нужна
 
 python -m src.main seed        # тестовые счета в локальную БД
 python -m src.main status      # что накопилось

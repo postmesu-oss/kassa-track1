@@ -1,57 +1,59 @@
-# Описание MCP-инструментов ЮKassa для LLM-слоя.
-# Источник правды — tools/list самого сервера; здесь только то, что нужно
-# модели для выбора инструмента и заполнения аргументов.
+# Контракт MCP-инструментов для LLM-слоя.
+# Источник правды — tools/list сервера. Ниже — реальные имена и параметры
+# хакатонного стенда; публичная документация ЮKassa местами расходится.
 server:
   name: yookassa
   transport: http
   url_env: YOOKASSA_MCP_URL
   token_env: MCP_YOOKASSA_API_KEY
 
+aliases:
+  # как инструменты называются в публичной доке -> как на самом деле
+  get_payments_list: get_payments
+  get_refunds_list: get_refunds
+
 tools:
   - name: create_payment
-    use_when: "нужно получить деньги: ссылка на оплату для клиента"
-    required: [amount]
-    optional: [description, receipt, save_payment_method, payment_method_id, gateway_id]
+    use_when: "нужна новая ссылка на оплату: первичный платёж или напоминание"
+    required: [amount, description, receipt]
+    optional: [save_payment_method, payment_method_id, gateway_id]
     returns: [id, status, amount, confirmation_url, created_at]
     notes: >
-      receipt обязателен при включённом режиме проверки чеков.
-      save_payment_method: required | optional | none — только здесь,
-      при создании счёта сохранение способа оплаты недоступно.
+      receipt обязателен: в тестовом магазине включён режим проверки чеков.
+      Нет параметров confirmation/capture/metadata — связь с исходным
+      платежом держим в description.
 
   - name: get_payment
-    use_when: "проверить статус конкретного платежа"
+    use_when: "проверить актуальный статус перед напоминанием"
     required: [id]
     returns: [id, status, amount, description, created_at, payment_method_id]
 
   - name: get_payments
-    use_when: "сверить список платежей за период или по статусу"
+    use_when: "найти просрочку: список платежей с фильтрами"
     required: []
     optional: [status, created_at_gte, created_at_lte, payment_method, limit, cursor]
-    notes: "сразу после создания платежа список может отставать — читайте по id"
+    notes: "поле limit: 1–100; сразу после создания платёж может отсутствовать в списке"
 
   - name: create_invoice
-    use_when: "выставить счёт на оплату"
+    use_when: "выставить счёт (в сценарии просрочек не используется)"
     required: [amount, cart, expires_at]
     optional: [description, receipt]
-    returns: [id, status, amount, url, expires_at]
 
   - name: get_invoice
-    use_when: "проверить счёт и связанный платёж"
+    use_when: "статус счёта"
     required: [id]
 
   - name: create_refund
-    use_when: "вернуть всю сумму или часть успешного платежа"
+    use_when: "возврат — только вручную человеком, агент не вызывает"
     required: [payment_id, amount]
     optional: [description, receipt]
-    returns: [id, payment_id, status, amount, created_at]
-    notes: "сумма всех возвратов не может превысить сумму платежа"
 
   - name: get_refund
-    use_when: "проверить конкретный возврат"
+    use_when: "статус возврата"
     required: [id]
 
   - name: get_refunds
-    use_when: "посчитать уже возвращённое по платежу"
+    use_when: "посчитать остаток к возврату"
     required: []
     optional: [payment_id, status, created_at_gte, created_at_lte, limit, cursor]
 
@@ -59,4 +61,4 @@ tools:
     use_when: "показать чеки и фискальные реквизиты"
     required: []
     optional: [payment_id, refund_id, status, created_at_gte, created_at_lte, limit, cursor]
-    notes: "payment_id и refund_id взаимоисключающие; чек есть только после оплаты"
+    notes: "payment_id и refund_id взаимоисключающие; чек появляется только после оплаты"

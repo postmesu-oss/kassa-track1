@@ -12,12 +12,13 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from .agent import logic
+from .agent import logic, pipeline
 from .config import load_profile
 from .db.store import Store
 from .mcp_client.client import MockYooKassa, YooKassaMCP
@@ -243,6 +244,32 @@ def cmd_seed(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_overdue(args: argparse.Namespace) -> int:
+    """Сценарий Трека 1: найти просрочку, выбрать стратегию, подготовить ссылки."""
+    pipeline.configure_logging()
+    store, mcp = build_runtime(args.mock)
+    profile = ensure_client(store, args.client)
+    payload = pipeline.check_overdue(
+        store,
+        mcp,
+        profile,
+        apply=args.apply,
+        use_llm=args.use_llm,
+        notifier=None,
+    )
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        print(f"проверено: {payload['checked']}, просрочено: {payload['overdue']}")
+        for item in payload["actions"]:
+            mark = {"remind": "→", "escalate": "!", "skip": "·", "retry_failed": "×"}.get(item["action"], "?")
+            print(f"  {mark} {item['payment_id'][:18]:<18} {item['strategy']:<9} {item['action']:<12} {item['reason']}")
+            if item.get("new_payment_url"):
+                print(f"      ссылка: {item['new_payment_url']}")
+        print(f"\n{payload['summary']}")
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     try:
         import streamlit.web.cli as stcli  # type: ignore
@@ -297,6 +324,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--client", default=os.environ.get("DEFAULT_PROFILE", "client_A"))
     p.add_argument("--count", type=int, default=3)
     p.set_defaults(func=cmd_seed)
+
+    p = sub.add_parser("overdue", help="Трек 1: проверить просрочки и напомнить")
+    p.add_argument("--client", default=os.environ.get("DEFAULT_PROFILE", "client_A"))
+    p.add_argument("--apply", action="store_true", help="реально создать ссылки и отправить напоминания")
+    p.add_argument("--use-llm", action="store_true", help="переписать текст моделью")
+    p.add_argument("--json", action="store_true", help="ответ строго в JSON, как в промпте")
+    p.set_defaults(func=cmd_overdue)
 
     p = sub.add_parser("serve", help="запустить веб-стенд")
     p.set_defaults(func=cmd_serve)

@@ -7,7 +7,7 @@ LLM не участвует в расчётах: суммы, статусы и �
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any
 
 VAT_WITHOUT = 1  # «без НДС» в справочнике ставок ЮKassa
@@ -156,3 +156,110 @@ def _days_in_month(year: int, month: int) -> int:
         return 31
     nxt = date(year, month + 1, 1)
     return (nxt - date(year, month, 1)).days
+
+
+# --- стратегии напоминаний (Трек 1: просрочки) -------------------------
+SOFT_MAX_DAYS = 3
+FIRM_MAX_DAYS = 7
+REMINDER_MIN_HOURS = 24
+
+
+def overdue_by(
+    due_date: str | date | None,
+    created_at: str | None,
+    today: date | None = None,
+) -> tuple[int, str]:
+    """Дней просрочки и на что опирались.
+
+    Срок оплаты — правильная база. ``created_at`` используется только как
+    запасной вариант, и это явно возвращается наружу.
+    """
+    today = today or date.today()
+    if due_date:
+        return max(0, (today - _as_date(due_date)).days), "due_date"
+    if created_at:
+        return max(0, (today - _as_date(created_at)).days), "created_at"
+    return 0, "unknown"
+
+
+def strategy_for(
+    payment: dict[str, Any],
+    profile: dict[str, Any],
+    due_date: str | date | None = None,
+    prior_overdue: bool = False,
+    refund_requested: bool = False,
+    today: date | None = None,
+) -> dict[str, Any]:
+    """Классификация: soft / firm / escalate, с числами в обосновании."""
+    amount = float(payment.get("amount", {}).get("value", "0") or 0)
+    threshold = float(profile.get("threshold_amount", 0) or 0)
+    days, basis = overdue_by(due_date, payment.get("created_at"), today)
+    amount_text = f"{amount:,.0f}".replace(",", " ")
+
+    if refund_requested:
+        strategy, reason = "escalate", "по платежу запрошен возврат"
+    elif threshold and amount >= threshold:
+        strategy = "escalate"
+        reason = f"сумма {amount_text} ₽ не ниже порога {threshold:,.0f} ₽".replace(",", " ")
+    elif days > FIRM_MAX_DAYS:
+        strategy, reason = "escalate", f"просрочка {days} дн. больше {FIRM_MAX_DAYS}"
+    elif prior_overdue:
+        strategy, reason = "escalate", "повторная просрочка по этому платежу"
+    elif days > SOFT_MAX_DAYS:
+        strategy, reason = "firm", f"просрочка {days} дн. (4–7), сумма ниже порога"
+    else:
+        strategy, reason = "soft", f"просрочка {max(days, 0)} дн. (1–3), сумма ниже порога"
+
+    if basis == "created_at":
+        reason += "; срок оплаты неизвестен, считали от даты создания"
+    return {
+        "payment_id": payment.get("id"),
+        "overdue_days": days,
+        "strategy": strategy,
+        "reason": reason,
+    }
+
+
+def reminder_allowed(last_reminder_at: str | None, now: datetime | None = None,
+                     min_hours: int = REMINDER_MIN_HOURS) -> bool:
+    """Не чаще одного напоминания в 24 часа по одному платежу."""
+    if not last_reminder_at:
+        return True
+    now = now or datetime.now(timezone.utc)
+    last = _as_datetime(last_reminder_at)
+    return (now - last).total_seconds() >= min_hours * 3600
+
+
+def reminder_body(
+    payment_id: str,
+    amount: str,
+    overdue_days: int,
+    url: str | None,
+    profile: dict[str, Any],
+) -> str:
+    """Резервный текст напоминания, если LLM недоступна."""
+    brand = profile.get("brand_name") or profile.get("name") or "Компания"
+    tone = str(profile.get("tone", "friendly"))
+    tail = f"\nОплатить: {url}" if url else ""
+    if overdue_days > 0:
+        overdue_phrase = f"просрочен на {overdue_days} дн."
+        overdue_soft = f"ждёт оплаты уже {overdue_days} дн."
+    else:
+        overdue_phrase = "ожидает оплаты"
+        overdue_soft = "ждёт оплаты"
+    if tone == "formal":
+        return (
+            f"Уведомляем: платёж {payment_id} на {amount} ₽ {overdue_phrase}. "
+            f"Просим произвести оплату в ближайшее время.{tail}"
+        )
+    if tone == "neutral":
+        return f"Платёж {payment_id} на {amount} ₽ {overdue_phrase}.{tail}"
+    return (
+        f"Здравствуйте! Небольшое напоминание от «{brand}»: платёж на {amount} ₽ "
+        f"{overdue_soft}. Будем рады, если получится закрыть его сегодня.{tail}"
+    )
+
+
+def _as_datetime(value: str) -> datetime:
+    parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)

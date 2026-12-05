@@ -9,14 +9,16 @@
 - объясняет бухгалтеру результат вызова простым языком.
 
 Промпты: `src/agent/prompts/system.md`, `classify_payment.md`,
-`generate_reminder.md`. Реализация — `src/agent/llm.py`.
+`generate_reminder.md`, `summary.md`, `few_shots.md`. Реализация —
+`src/agent/llm.py`, прогон — `src/agent/pipeline.py`.
 
 ## Что модель не делает
 
 - не считает суммы и остаток к возврату — это `src/agent/logic.py`;
 - не решает, слать ли напоминание — это `build_reminder_queue`;
-- не выбирает статус платежа — `classify_payment` даёт детерминированный
-  ответ, модель может лишь пересказать его.
+- не выбирает статус платежа и не выбирает стратегию `soft/firm/escalate` —
+  это `logic.strategy_for`, результат воспроизводим в тестах;
+- не решает, создавать ли ссылку и кому эскалировать — это `pipeline.py`.
 
 ## Деградация
 
