@@ -63,6 +63,17 @@ class MockPaymentTests(unittest.TestCase):
                 payment_id=payment["id"], amount={"value": "50.00", "currency": "RUB"}
             )
 
+    def test_partial_refund_must_leave_more_than_one_ruble(self) -> None:
+        """Поведение стенда: остаток после частичного возврата > 1 ₽."""
+        payment = self.mcp.create_payment(
+            amount={"value": "1.00", "currency": "RUB"}, receipt=receipt("1.00")
+        )
+        self.mcp.pay(payment["id"])
+        with self.assertRaisesRegex(MCPError, "полный возврат"):
+            self.mcp.create_refund(
+                payment_id=payment["id"], amount={"value": "0.50", "currency": "RUB"}
+            )
+
     def test_partial_refund_then_full(self) -> None:
         payment = self.mcp.create_payment(
             amount={"value": "100.00", "currency": "RUB"}, receipt=receipt("100.00")

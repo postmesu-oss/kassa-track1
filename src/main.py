@@ -172,11 +172,31 @@ def cmd_refund(args: argparse.Namespace) -> int:
     if not invoice:
         print(f"✗ платёж {args.mcp_id} не найден в локальной базе", file=sys.stderr)
         return 1
-    already = store.refunded_kopecks(invoice["id"])
-    available = invoice["amount_kopecks"] - already
     amount_kopecks = int(round(args.amount * 100))
+    already = store.refunded_kopecks(invoice["id"])
+    try:
+        # на стенде возврат может быть создан и вне агента — сверяемся с ЮKassa
+        remote = mcp.get_refunds(payment_id=args.mcp_id, limit=100).get("items", [])
+        remote_succeeded = sum(
+            int(round(float(item["amount"]["value"]) * 100))
+            for item in remote
+            if item.get("status") == "succeeded"
+        )
+        already = max(already, remote_succeeded)
+    except Exception:  # noqa: BLE001 — без сети остаёмся на локальных данных
+        pass
+    available = invoice["amount_kopecks"] - already
     if amount_kopecks > available:
         print(f"✗ остаток к возврату: {available / 100:.2f} ₽", file=sys.stderr)
+        return 1
+    remaining = available - amount_kopecks
+    if 0 < remaining <= 100:
+        print(
+            f"✗ после частичного возврата останется {remaining / 100:.2f} ₽, "
+            "а стенд требует остаток больше 1 ₽ — доступен только полный возврат "
+            f"на {available / 100:.2f} ₽",
+            file=sys.stderr,
+        )
         return 1
     value = f"{args.amount:.2f}"
     receipt = logic.build_receipt(

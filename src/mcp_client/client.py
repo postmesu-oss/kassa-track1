@@ -394,6 +394,14 @@ class MockYooKassa:
         )
         if _to_kopecks(amount) + refunded > _to_kopecks(payment["amount"]):
             raise MCPError("Сумма возвратов превышает сумму платежа")
+        remaining = _to_kopecks(payment["amount"]) - refunded - _to_kopecks(amount)
+        if 0 < remaining <= 100:
+            # так ведёт себя стенд: остаток после частичного возврата должен
+            # быть больше 1 ₽, иначе доступен только полный возврат
+            raise MCPError(
+                "Остаток после частичного возврата должен быть больше 1 ₽. "
+                "Можно сделать полный возврат."
+            )
         if receipt is not None:
             errors = validate_receipt(receipt)
             if errors:

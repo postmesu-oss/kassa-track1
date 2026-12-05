@@ -22,7 +22,9 @@
 - платёж 1 ₽ с полным чеком → `pending` + ссылка на оплату;
 - счёт с `cart` и `expires_at` → `pending` + ссылка на страницу счёта;
 - чтение статуса по `id`, список платежей, возвраты, чеки — через MCP;
-- `43` теста на заглушке MCP (`python -m unittest`), без сети и токенов;
+- `44` теста на заглушке MCP (`python -m unittest`), без сети и токенов;
+- сквозной прогон на живом стенде: счёт → оплата тестовой картой → чек с
+  фискальным номером → полный возврат с чеком возврата (`scripts/live_check.py`);
 - CLI: `smoke`, `invoice`, `overdue`, `sync`, `reminders`, `charge`, `refund`,
   `status`, `seed`, `serve`.
 
@@ -91,7 +93,7 @@ python -m src.main overdue --json     # ответ строго в JSON, как 
 
 ```bash
 cp .env.example .env          # вписать MCP_YOOKASSA_API_KEY из бота хакатона
-python -m unittest discover -s tests -t .   # 43 теста, сеть не нужна
+python -m unittest discover -s tests -t .   # 44 теста, сеть не нужна
 
 python -m src.main seed        # тестовые счета в локальную БД
 python -m src.main status      # что накопилось
@@ -102,8 +104,16 @@ python -m src.main sync        # подтянуть статусы из ЮKassa
 python -m src.main refund --mcp-id <payment_id> --amount 500
 ```
 
-Без токена всё, кроме `smoke` / `invoice` / `sync` / `refund`, работает на
-заглушке: `--mock` переключает клиент на `MockYooKassa`.
+Проверка на живом стенде (создаёт тестовые операции на 1 ₽, ничего не
+оплачивает):
+
+```bash
+python scripts/live_check.py
+python scripts/live_check.py --refund-payment-id <id> --refund-amount 1.00
+```
+
+Без токена всё, кроме `smoke` / `invoice` / `sync` / `refund` / `live_check`,
+работает на заглушке: `--mock` переключает клиент на `MockYooKassa`.
 
 Флаг `--mock` нужен только для отладки; в демо используем реальный стенд.
 

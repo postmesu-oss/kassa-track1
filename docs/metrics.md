@@ -32,7 +32,7 @@ python -m src.main seed                      # тестовые счета
 python -m src.main overdue                   # холостой прогон: видно стратегии
 python -m src.main overdue --apply           # боевой прогон: ссылки + напоминания
 python -m src.main overdue --apply           # повтор: должен быть только skip
-python -m unittest discover -s tests -t .    # 43 теста, в т.ч. на идемпотентность
+python -m unittest discover -s tests -t .    # 44 теста, в т.ч. на идемпотентность
 ```
 
 Ручной режим на защите показываем хронометражем: 3 минуты на счёт и 20 минут
