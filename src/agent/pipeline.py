@@ -47,7 +47,7 @@ def check_overdue(
     schedule_days = int(profile.get("schedule_days", 3) or 3)
     since = (today - timedelta(days=schedule_days)).isoformat() + "T00:00:00Z"
 
-    payments = _fetch_payments(store, mcp, since)
+    payments = _fetch_payments(store, mcp, since, client_id=profile["id"])
     actions: list[dict[str, Any]] = []
     overdue_count = 0
 
@@ -127,26 +127,34 @@ def check_overdue(
 
 
 # --- шаги --------------------------------------------------------------
-def _fetch_payments(store: Any, mcp: Any, since: str) -> list[dict[str, Any]]:
+def _fetch_payments(store: Any, mcp: Any, since: str, client_id: str | None = None) -> list[dict[str, Any]]:
     """Платежи из ЮKassa; при недоступности — локальные «pending»."""
     try:
         response = mcp.get_payments(status="pending", created_at_gte=since, limit=PAYMENTS_LIMIT)
         items = response.get("items", [])
         LOG.info("MCP -> get_payments(status=pending, created_at_gte=%s) -> %s шт.", since, len(items))
+        # в магазине могут быть платежи, которые ведёт другой профиль/система:
+        # работаем только с тем, что уже заведено у этого клиента
+        mine = {inv["mcp_id"] for inv in store.list_invoices(client_id=client_id)} if client_id else set()
+        foreign = [item["id"] for item in items if mine and item["id"] not in mine]
+        if foreign:
+            LOG.info("MCP -> пропускаю %s чужих платежей (не в базе клиента %s)",
+                     len(foreign), client_id)
+            items = [item for item in items if item["id"] in mine]
         if items:
             return items
         LOG.info("MCP -> список пуст, беру локальные счета (демо-режим)")
-        return _local_pending(store)
+        return _local_pending(store, client_id)
     except MCPError as exc:
         LOG.warning("MCP -> get_payments -> ошибка: %s; беру локальные счета", exc)
-        return _local_pending(store)
+        return _local_pending(store, client_id)
 
 
-def _local_pending(store: Any) -> list[dict[str, Any]]:
+def _local_pending(store: Any, client_id: str | None = None) -> list[dict[str, Any]]:
     """Локальные «pending» счета — для демо на seed-данных и офлайна."""
     result: list[dict[str, Any]] = []
     for status in ("pending", "overdue"):
-        for invoice in store.list_invoices(status=status):
+        for invoice in store.list_invoices(client_id=client_id, status=status):
             result.append(
                 {
                     "id": invoice["mcp_id"],

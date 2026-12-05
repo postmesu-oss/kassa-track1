@@ -115,6 +115,13 @@ python scripts/live_check.py --refund-payment-id <id> --refund-amount 1.00
 Без токена всё, кроме `smoke` / `invoice` / `sync` / `refund` / `live_check`,
 работает на заглушке: `--mock` переключает клиент на `MockYooKassa`.
 
+Для прогона защиты — три крупных долга в чистой базе:
+
+```bash
+DB_PATH=./data/demo.db python3 scripts/seed_stand_payments.py   # 80 000 / 45 000 / 2 500 ₽
+DB_PATH=./data/demo.db python -m src.main overdue               # soft / firm / escalate
+```
+
 Флаг `--mock` нужен только для отладки; в демо используем реальный стенд.
 
 ## Docker
