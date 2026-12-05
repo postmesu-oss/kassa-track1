@@ -1,0 +1,30 @@
+{
+  "request": {
+    "amount": {
+      "value": "1.00",
+      "currency": "RUB"
+    },
+    "cart": [
+      {
+        "description": "Тестовая услуга",
+        "price": {
+          "value": "1.00",
+          "currency": "RUB"
+        },
+        "quantity": 1
+      }
+    ],
+    "expires_at": "2026-12-12T00:00:00Z",
+    "description": "Hackathon invoice smoke test"
+  },
+  "response": {
+    "id": "in-32a5edc5-0000-0050-a30a-f587ffac3ef2",
+    "status": "pending",
+    "amount": {
+      "value": "1.00",
+      "currency": "RUB"
+    },
+    "url": "https://yookassa.ru/my/i/axPaBaxuD7Oh/a",
+    "expires_at": "2026-12-12T00:00:00.000Z"
+  }
+}

@@ -1,0 +1,40 @@
+# Один стенд: агент + планировщик + (опционально) веб-стенд.
+# Профиль web: docker compose --profile web up
+services:
+  agent:
+    build: .
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./configs:/app/configs:ro
+    command: ["status"]
+
+  scheduler:
+    build: .
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./configs:/app/configs:ro
+    # Один прогон каждые 15 минут: сверка статусов → напоминания → автоплатежи
+    command: >
+      sh -c "while true; do
+               python -m src.main sync;
+               python -m src.main reminders --send;
+               python -m src.main charge;
+               sleep 900;
+             done"
+    restart: unless-stopped
+
+  web:
+    build: .
+    profiles: ["web"]
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./configs:/app/configs:ro
+    ports:
+      - "8501:8501"
+    command: ["serve"]

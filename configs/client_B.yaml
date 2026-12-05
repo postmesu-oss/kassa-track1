@@ -1,0 +1,10 @@
+# Профиль клиента B — второй поток платежей (демо мультитенантности)
+id: client_B
+name: ИП Соколов
+shop_id: 1549923
+currency: RUB
+tax_system_code: 2
+contact_email: buyer2@example.com
+reminder_tone: strict
+reminder_interval_days: 2
+period: week

@@ -1,0 +1,62 @@
+# Описание MCP-инструментов ЮKassa для LLM-слоя.
+# Источник правды — tools/list самого сервера; здесь только то, что нужно
+# модели для выбора инструмента и заполнения аргументов.
+server:
+  name: yookassa
+  transport: http
+  url_env: YOOKASSA_MCP_URL
+  token_env: MCP_YOOKASSA_API_KEY
+
+tools:
+  - name: create_payment
+    use_when: "нужно получить деньги: ссылка на оплату для клиента"
+    required: [amount]
+    optional: [description, receipt, save_payment_method, payment_method_id, gateway_id]
+    returns: [id, status, amount, confirmation_url, created_at]
+    notes: >
+      receipt обязателен при включённом режиме проверки чеков.
+      save_payment_method: required | optional | none — только здесь,
+      при создании счёта сохранение способа оплаты недоступно.
+
+  - name: get_payment
+    use_when: "проверить статус конкретного платежа"
+    required: [id]
+    returns: [id, status, amount, description, created_at, payment_method_id]
+
+  - name: get_payments
+    use_when: "сверить список платежей за период или по статусу"
+    required: []
+    optional: [status, created_at_gte, created_at_lte, payment_method, limit, cursor]
+    notes: "сразу после создания платежа список может отставать — читайте по id"
+
+  - name: create_invoice
+    use_when: "выставить счёт на оплату"
+    required: [amount, cart, expires_at]
+    optional: [description, receipt]
+    returns: [id, status, amount, url, expires_at]
+
+  - name: get_invoice
+    use_when: "проверить счёт и связанный платёж"
+    required: [id]
+
+  - name: create_refund
+    use_when: "вернуть всю сумму или часть успешного платежа"
+    required: [payment_id, amount]
+    optional: [description, receipt]
+    returns: [id, payment_id, status, amount, created_at]
+    notes: "сумма всех возвратов не может превысить сумму платежа"
+
+  - name: get_refund
+    use_when: "проверить конкретный возврат"
+    required: [id]
+
+  - name: get_refunds
+    use_when: "посчитать уже возвращённое по платежу"
+    required: []
+    optional: [payment_id, status, created_at_gte, created_at_lte, limit, cursor]
+
+  - name: get_receipts
+    use_when: "показать чеки и фискальные реквизиты"
+    required: []
+    optional: [payment_id, refund_id, status, created_at_gte, created_at_lte, limit, cursor]
+    notes: "payment_id и refund_id взаимоисключающие; чек есть только после оплаты"

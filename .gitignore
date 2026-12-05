@@ -1,0 +1,24 @@
+# secrets & local state
+.env
+data/
+*.db
+*.sqlite3
+logs/
+*.log
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/
+
+# demo artifacts that are too heavy for git
+demo/video_fallback.mp4
+docs/screenshots/*.tmp

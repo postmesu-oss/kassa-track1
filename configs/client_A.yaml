@@ -1,0 +1,10 @@
+# Профиль клиента A — тестовый магазин хакатона
+id: client_A
+name: ООО «Ромашка»
+shop_id: 1549923
+currency: RUB
+tax_system_code: 1
+contact_email: buyer@example.com
+reminder_tone: friendly
+reminder_interval_days: 3
+period: month
